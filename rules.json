@@ -1,0 +1,25 @@
+[
+    {
+        "name": "Regular Customer",
+        "conditions": {
+            "customer_type": "regular"
+        },
+        "discount": "0.0"
+    },
+    {
+        "name": "Premium Customer",
+        "conditions": {
+            "customer_type": "premium"
+        },
+        "discount": "0.10"
+    },
+    {
+        "name": "Bulk Quantity Discount (>=10 items)",
+        "conditions": {
+            "quantity": {
+                ">=": 10
+            }
+        },
+        "discount": "0.05"
+    }
+]
