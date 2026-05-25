@@ -1,52 +1,61 @@
-from decimal import Decimal
-from enum import StrEnum
-from typing import Annotated
-
-from annotated_types import Ge
-from pydantic import BaseModel, Field
-
-
-OrderId = Annotated[str, Field(description='Unique identifier for the order')]
-ProductId = Annotated[str, Field(description='Unique identifier for the product')]
-Quantity = Annotated[
-    int,
-    Ge(0),
-    Field(description='Quantity of the product in the order'),
-]
-UnitPrice = Annotated[Decimal, Ge(0), Field(description='Unit price of the product')]
-
-
-class CustomerType(StrEnum):
-    """Enumeration for customer types."""
-
-    REGULAR = 'regular'
-    PREMIUM = 'premium'
-
-
-class OrderStatus(StrEnum):
-    """Enumeration for order statuses."""
-
-    CONFIRMED = 'confirmed'
-    REJECTED = 'rejected'
-    DELIVERED = 'delivered'
-
-
-class OrderResult(BaseModel):
+class OrderResult:
     """Model representing the result of an order creation."""
 
-    order_id: OrderId
-    product_id: ProductId
-    quantity: Quantity
-    customer_type: CustomerType
-    total_price: Decimal
-    status: OrderStatus
+    def __init__(  # noqa: PLR0913
+        self,
+        order_id: str,
+        product_id: str,
+        quantity: int,
+        customer_type: str,
+        total_price: float,
+        status: str,
+    ) -> None:
+        if quantity < 0:
+            msg = 'Quantity must be greater than or equal to 0'
+            raise ValueError(msg)
+
+        self.order_id = order_id
+        self.product_id = product_id
+        self.quantity = quantity
+        self.customer_type = customer_type
+        self.total_price = total_price
+        self.status = status
+
+    def __repr__(self) -> str:
+        return (
+            f'OrderResult(order_id={self.order_id!r}, product_id={self.product_id!r}, '
+            f'quantity={self.quantity!r}, customer_type={self.customer_type!r}, '
+            f'total_price={self.total_price!r}, status={self.status!r})'
+        )
 
 
-class PricingResult(BaseModel):
+class PricingResult:
     """Model representing the result of a pricing calculation."""
 
-    product_id: ProductId
-    unit_price: UnitPrice
-    quantity: Quantity
-    discount_percent: Decimal
-    total_price: Decimal
+    def __init__(
+        self,
+        product_id: str,
+        unit_price: float,
+        quantity: int,
+        discount_percent: float,
+        total_price: float,
+    ) -> None:
+        if quantity < 0:
+            msg = 'Quantity must be greater than or equal to 0'
+            raise ValueError(msg)
+        if unit_price < 0:
+            msg = 'Unit price must be greater than or equal to 0'
+            raise ValueError(msg)
+
+        self.product_id = product_id
+        self.unit_price = unit_price
+        self.quantity = quantity
+        self.discount_percent = discount_percent
+        self.total_price = total_price
+
+    def __repr__(self) -> str:
+        return (
+            f'PricingResult(product_id={self.product_id!r}, unit_price={self.unit_price!r}, '
+            f'quantity={self.quantity!r}, discount_percent={self.discount_percent!r}, '
+            f'total_price={self.total_price!r})'
+        )

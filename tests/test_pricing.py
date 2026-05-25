@@ -2,8 +2,8 @@ from decimal import Decimal
 
 import pytest
 
-# Zakładamy strukturę importów wg naszego planu
 from core.exceptions import InvalidQuantityError, ProductNotFoundError
+
 from pricing_service.rules import DiscountRule
 from pricing_service.service import (
     ACTIVE_DISCOUNT_RULES,

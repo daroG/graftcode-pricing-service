@@ -29,7 +29,7 @@ def test_order_creation_success(mock_calculate_price: MagicMock):
 
     assert result.status == 'confirmed'
     assert result.total_price == Decimal('9000.00')
-    assert result.order_id in ORDERS_DB  # Zamówienie musi zostać zapisane
+    assert result.order_id in ORDERS_DB
     mock_calculate_price.assert_called_once_with('laptop', 2, 'premium')
 
 
@@ -43,4 +43,4 @@ def test_order_creation_fails_when_pricing_service_fails(
         place_order('laptop', 2, 'premium')
 
     assert 'Failed to calculate price for product' in str(exc_info.value)
-    assert len(ORDERS_DB) == 0  # Zamówienie NIE MOŻE zostać zapisane
+    assert len(ORDERS_DB) == 0

@@ -1,13 +1,7 @@
-from decimal import Decimal
-
-from pydantic import BaseModel
-
-from core.models import ProductId
-
-
-class Product(BaseModel):
+class Product:
     """Model representing a product in the pricing service."""
 
-    id: ProductId
-    name: str
-    price: Decimal
+    def __init__(self, id: str, name: str, price: float) -> None:  # noqa: A002
+        self.id = id
+        self.name = name
+        self.price = price

@@ -1,0 +1,14 @@
+version: "3.8"
+
+services:
+  commerce-monolith:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gc_monolith
+    command: ["gg", "--modules", "/usr/app/"]
+    environment:
+      - GRAFTCODE_PROJECT_KEY=${GRAFTCODE_PROJECT_KEY}
+    ports:
+      - "80:80"
+      - "81:81"

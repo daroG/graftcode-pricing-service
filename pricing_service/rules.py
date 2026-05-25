@@ -1,127 +1,63 @@
-import json
-import operator
-from decimal import Decimal
-from pathlib import Path
-from typing import Any, Self
-
-from pydantic import BaseModel
+from typing import Protocol
 
 from pricing_service.domain import Product
 
 
-class RuleModel(BaseModel):
-    """Model representing a discount rule loaded from JSON."""
+class DiscountRule(Protocol):
+    """Protocol for discount rules. Each rule must implement the calculate_discount method."""
 
-    name: str
-    conditions: dict[str, Any]
-    discount: Decimal
-
-
-class DiscountRule:
-    """Class representing a discount rule that can be applied to a product based on certain conditions."""
-
-    OPERATORS = {
-        '>=': operator.ge,
-        '>': operator.gt,
-        '<=': operator.le,
-        '<': operator.lt,
-        '==': operator.eq,
-        '!=': operator.ne,
-    }
-
-    def __init__(
-        self,
-        name: str,
-        conditions: dict[str, Any],
-        discount: Decimal,
-    ) -> None:
-        self.name = name
-        self.conditions = conditions
-        self.discount = discount
-
-    def calculate_discount(
-        self,
-        product: Product,
-        context: dict[str, Any],
-    ) -> Decimal:
+    def calculate_discount(self, product: Product, quantity: int, customer_type: str) -> float:
         """
-        Calculate the discount percentage for a given product and context based on the rule's conditions.
+        Calculate the discount percentage for a given product and order context.
 
         Args:
-            product (Product): The product for which to calculate the discount.
-            context (dict[str, Any]): Additional context (e.g., quantity, customer_type, season).
+            product (Product): The product being evaluated.
+            quantity (int): The quantity of the product being ordered.
+            customer_type (str): The type of customer placing the order.
 
         Returns:
-            Decimal: The discount percentage.
+            float: The discount percentage (e.g., 0.10 for 10% discount).
 
         """
-        if self._check_conditions(product, context):
-            return self.discount
-        return Decimal('0.00')
 
-    def _check_conditions(
-        self,
-        product: Product,
-        context: dict[str, Any],
-    ) -> bool:
-        for field, condition in self.conditions.items():
-            # Najpierw szukamy w kontekście zamówienia, potem fallback do cech produktu
-            value = context[field] if field in context else getattr(product, field, None)
 
-            # Jeśli brakuje pola, reguła nie zostaje spełniona
-            if value is None:
-                return False
+class PremiumCustomerRule:
+    """Example rule that gives a 10% discount to premium customers."""
 
-            if isinstance(condition, dict):
-                for op_str, threshold in condition.items():
-                    if not (op_func := self.OPERATORS.get(op_str)):
-                        msg = f"Unsupported operator '{op_str}' in rule '{self.name}'"
-                        raise ValueError(msg)
-                    if not op_func(value, threshold):
-                        return False
-            elif value != condition:
-                return False
-
-        return True
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> Self:
+    def calculate_discount(self, product: Product, quantity: int, customer_type: str) -> float:
         """
-        Create a DiscountRule instance from a dictionary loaded from JSON.
+        Calculate discount based on customer type.
 
         Args:
-            data (dict[str, Any]): The dictionary containing the rule data.
+            product (Product): The product being evaluated.
+            quantity (int): The quantity of the product being ordered.
+            customer_type (str): The type of customer placing the order.
 
         Returns:
-            DiscountRule: An instance of DiscountRule created from the provided data.
+            float: The discount percentage (e.g., 0.10 for 10% discount).
 
         """
-        validated_data = RuleModel.model_validate(data)
-
-        return cls(
-            name=validated_data.name,
-            conditions=validated_data.conditions,
-            discount=validated_data.discount,
-        )
+        if customer_type.lower() == 'premium':
+            return 0.10
+        return 0.00
 
 
-def load_rules_from_json(file_path: str) -> list[DiscountRule]:
-    """
-    Load discount rules from a JSON file and return a list of DiscountRule instances.
+class BulkQuantityRule:
+    """Example rule that gives a 5% discount for orders of 10 or more items."""
 
-    Args:
-        file_path (str): The path to the JSON file containing the rules.
+    def calculate_discount(self, product: Product, quantity: int, customer_type: str) -> float:
+        """
+        Calculate discount based on order quantity.
 
-    Returns:
-        list[DiscountRule]: A list of DiscountRule instances loaded from the file.
+        Args:
+            product (Product): The product being evaluated.
+            quantity (int): The quantity of the product being ordered.
+            customer_type (str): The type of customer placing the order.
 
-    """
-    json_file_path = Path(file_path)
-    if not json_file_path.is_file():
-        msg = f"Rules file '{file_path}' not found."
-        raise FileNotFoundError(msg)
+        Returns:
+            float: The discount percentage (e.g., 0.05 for 5% discount).
 
-    with json_file_path.open('r', encoding='utf-8') as json_file:
-        rules_data = json.load(json_file)
-
-    return [DiscountRule.from_dict(rule) for rule in rules_data]
+        """
+        if quantity >= 10:
+            return 0.05
+        return 0.00

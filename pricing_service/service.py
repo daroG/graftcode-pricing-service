@@ -1,19 +1,18 @@
-from decimal import Decimal, ROUND_HALF_UP
-
-from core.exceptions import InvalidQuantityError, ProductNotFoundError
-from core.models import PricingResult, ProductId
+from core.models import PricingResult
 from pricing_service.data import PRODUCTS_DB
 from pricing_service.rules import (
-    load_rules_from_json,
+    BulkQuantityRule,
+    PremiumCustomerRule,
 )
 
 
-ACTIVE_DISCOUNT_RULES = load_rules_from_json('rules.json')
-MAX_DISCOUNT_CAP = Decimal('0.20')  # Maximum total discount allowed (20%)
+ACTIVE_DISCOUNT_RULES = [BulkQuantityRule(), PremiumCustomerRule()]
+MAX_DISCOUNT_CAP = 0.2  # Maximum total discount allowed (20%)
 
 
+# Cannot build a package that uses PricingResult in this module.
 def calculate_price(
-    product_id: ProductId,
+    product_id: str,
     quantity: int,
     customer_type: str,
 ) -> PricingResult:
@@ -23,7 +22,7 @@ def calculate_price(
     This function will be exposed via Graftcode Gateway.
 
     Args:
-        product_id (ProductId): The unique identifier of the product.
+        product_id (str): The unique identifier of the product.
         quantity (int): The quantity of the product being ordered.
         customer_type (str): The type of customer placing the order (e.g., "REGULAR", "PREMIUM").
 
@@ -33,21 +32,16 @@ def calculate_price(
     """
     if quantity <= 0:
         msg = f'Quantity must be greater than 0, got {quantity}'
-        raise InvalidQuantityError(msg)
+        raise ValueError(msg)
 
     product = PRODUCTS_DB.get(product_id)
     if not product:
         msg = f"Product '{product_id}' not found."
-        raise ProductNotFoundError(msg)
-
-    order_context = {
-        'quantity': quantity,
-        'customer_type': customer_type,
-    }
+        raise ValueError(msg)
 
     total_discount = sum(
-        (rule.calculate_discount(product, order_context) for rule in ACTIVE_DISCOUNT_RULES),
-        Decimal('0.00'),
+        (rule.calculate_discount(product, quantity, customer_type) for rule in ACTIVE_DISCOUNT_RULES),
+        0.0,
     )
 
     total_discount = min(total_discount, MAX_DISCOUNT_CAP)
@@ -56,22 +50,14 @@ def calculate_price(
     discount_amount = base_total_price * total_discount
     final_total_price = base_total_price - discount_amount
 
-    final_total_price = final_total_price.quantize(
-        Decimal('0.01'),
-        rounding=ROUND_HALF_UP,
-    )
+    final_total_price = round(final_total_price, 2)
 
-    discount_percent = (total_discount * Decimal(100)).quantize(
-        Decimal('0.1'),
-        rounding=ROUND_HALF_UP,
-    )
+    discount_percent = round(total_discount * float(100), 2)
 
-    return PricingResult.model_validate(
-        {
-            'product_id': product.id,
-            'unit_price': product.price,
-            'quantity': quantity,
-            'discount_percent': discount_percent,
-            'total_price': final_total_price,
-        },
+    return PricingResult(
+        product_id=product.id,
+        unit_price=product.price,
+        quantity=quantity,
+        discount_percent=discount_percent,
+        total_price=final_total_price,
     )

@@ -10,10 +10,6 @@ logger = logging.getLogger(__name__)
 ORDERS_DB: dict[str, OrderResult] = {}
 
 
-class OrderCreationError(Exception):
-    """Exception raised when there is an error during order creation."""
-
-
 def place_order(product_id: str, quantity: int, customer_type: str) -> OrderResult:
     """
     Create an order by calculating the price using the Pricing Service and then saving the order details.
@@ -31,18 +27,17 @@ def place_order(product_id: str, quantity: int, customer_type: str) -> OrderResu
         pricing_result = calculate_price(product_id, quantity, customer_type)
     except Exception as exc:
         msg = f'Failed to calculate price for product {product_id}'
-        raise OrderCreationError(msg) from exc
+        logger.exception(msg, exc_info=exc)
+        raise
 
     order_id = str(uuid.uuid4())
-    order = OrderResult.model_validate(
-        {
-            'order_id': order_id,
-            'product_id': pricing_result.product_id,
-            'quantity': pricing_result.quantity,
-            'customer_type': customer_type,
-            'total_price': pricing_result.total_price,
-            'status': 'confirmed',
-        },
+    order = OrderResult(
+        order_id=order_id,
+        product_id=pricing_result.product_id,
+        quantity=pricing_result.quantity,
+        customer_type=customer_type,
+        total_price=pricing_result.total_price,
+        status='confirmed',
     )
 
     ORDERS_DB[order_id] = order
