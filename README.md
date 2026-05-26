@@ -1,6 +1,6 @@
 # Pricing & Order Services with Graftcode
 
-A robust, backend-oriented Python solution demonstrating service boundary design, dynamic business rules processing, and remote procedure call integration using **Graftcode Gateway**.
+A robust, backend-oriented Python solution demonstrating service boundary design, dynamic business rules processing, and remote procedure call integration using **Graftcode Gateway** (plans).
 
 This project implements a modular e-commerce flow consisting of a **Pricing Service** and an **Order Service**, designed to seamlessly transition between a local modular monolith and a distributed microservices architecture using Graftcode's native capabilities.
 
@@ -15,15 +15,6 @@ Pricing rules are strictly isolated from the core calculation logic. I implement
 
 ### 2. Money Representation (`Decimal`)
 To prevent floating-point precision errors (critical in e-commerce), all financial calculations utilize Python's `decimal.Decimal`. Rounding (`ROUND_HALF_UP`) is explicitly applied only at the very end of the calculation pipeline to ensure mathematical correctness.
-
-### 3. Local vs. Remote (The Graftcode Way)
-Instead of writing custom `Adapter` or `Port` interfaces to switch between local and remote execution, this solution embraces Graftcode's native paradigm:
-* The Order Service directly imports the generated Graft (`from graft_pricing import calculate_price`).
-* The decision whether to execute the code in-memory (Monolith) or over the Hypertube TCP protocol (Microservices) is entirely delegated to the `gg` CLI configuration and environment setup. This keeps the business logic completely infrastructure-agnostic.
-
-### 4. Alpha Tooling Pragmatism (Single Module Design)
-Given that Graftcode's Module Analyzer is currently in an Alpha stage (relying on AST/`inspect` parsing), complex class hierarchies or deep cross-module imports of system classes can disrupt the Gateway registration. To ensure maximum stability and seamless integration with the tool, the core pricing logic and API exposure are consciously kept within a streamlined `service.py` module.
-
 
 ## 🛡️ Edge Cases Addressed
 
@@ -61,3 +52,43 @@ uv pip install -r requirements.txt
 The project includes a suite of unit tests covering price calculations, dynamic discount combinations, limit caps, and error handling.
 
 Execute the tests using pytest:
+
+```bash
+pytest
+```
+
+## Graftcode Integration: Encountered Obstacles & Limitations
+
+During the integration process with Graftcode, multiple critical constraints and environment issues were encountered. Despite an extensive debugging session, the integration remains blocked. 
+
+The core issue lies within the Graftcode packaging toolchain (`gg`): utilization of certain standard Python features and design patterns causes the tool to generate corrupted packages. Consequently, the internal Graftcode PyPI server fails with a **500 Internal Server Error** when attempting to fetch the generated package.
+
+### 1. Code Constructs Triggering PyPI 500 Errors
+The internal Graftcode PyPI artifact registry fails to serve the built package if the codebase utilizes any of the following features:
+* **Data Validation & Structuring:** Using `Pydantic` models or native `dataclasses` breaks the package delivery (PyPI 500).
+    * *Workaround applied:* Refactored types to standard Python classes and modified the discount rules engine to remove `dict` type parameters.
+* **Standard Library Types:** Using `Decimal` or `StrEnum` types prevents successful package fetching.
+    * *Workaround applied:* Replaced `Decimal` with primitive `float` and removed `StrEnum` usage.
+* **Exception Inheritance:** Inheriting from the built-in `Exception` class to create custom exceptions breaks the package build.
+    * *Workaround applied:* Removed custom exception classes and reverted to native Python exceptions.
+
+### 2. Packaging & Import Resolution Issues
+* **Local Environment Success:** All `Dockerfiles` are fully functional and the application runs perfectly in the local Docker environment. The failures are strictly isolated to the Graftcode toolchain and its remote registry.
+* **Broken Import Resolution:** The packaging tool fails to resolve both absolute and relative imports. Consolidating the codebase into just two modules did not resolve the issue. The generated packages contain incorrect absolute imports pointing to non-existent packages, which crashes the `gg` command inside the container.
+* **Global Scope Constraints:** Using global attributes or variables triggers an `OSError` during package installation:
+    ```text
+    ERROR: Could not install packages due to an OSError: Invalid argument: venv\\Lib\\site-packages\\graft_pypi_energy_platform\\<graftcode_protocol_models_unified_graft_model_unifiedgraftmodel object at 0x72e414b50070>.py
+    ```
+    * *Status:* Global variables must be completely avoided.
+
+### 3. Runtime & Execution Issues (Vision)
+* **Function Invocation Failure:** While module-level functions are visible in `Vision`, executing them consistently throws the following error:
+    ```text
+    Error trying to execute Exception: Invalid function name format. Expected a fully qualified name like 'module_name.function_name'.
+    ```
+    * *Workaround applied:* Refactored standalone functions into classes utilizing `@staticmethod`.
+
+---
+
+### Current Status
+The integration is currently **non-functional**. While the local Docker setup works as intended, the Graftcode packaging toolchain cannot properly process standard Python paradigms (Pydantic, dataclasses, exceptions, imports). This results in corrupted artifacts that crash the internal PyPI server during deployment.

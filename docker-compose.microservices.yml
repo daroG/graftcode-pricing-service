@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: gc_pricing_service
-    command: ["gg", "--modules", "/usr/app/src/pricing_service/service.py", "--httpPort", "91", "--port", "90", "--TCPServer", "--tcpPort=9092"]
+    command: ["gg", "--modules", "/usr/app/src/pricing_service.py", "--httpPort", "91", "--port", "90", "--TCPServer", "--tcpPort=9092"]
     environment:
       - GRAFTCODE_PROJECT_KEY=${GRAFTCODE_PROJECT_KEY}
     ports:
@@ -19,7 +19,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: gc_order_service
-    command: ["gg", "--modules", "/usr/app/src/order_service/service.py", "--httpPort", "81", "--port", "80"]
+    command: ["gg", "--modules", "/usr/app/src/order_service.py", "--httpPort", "81", "--port", "80"]
     environment:
       - GRAFTCODE_PROJECT_KEY=${GRAFTCODE_PROJECT_KEY}
     ports:

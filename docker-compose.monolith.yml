@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: gc_monolith
-    command: ["gg", "--modules", "/usr/app/"]
+    command: ["gg", "--modules", "/usr/app/src/"]
     environment:
       - GRAFTCODE_PROJECT_KEY=${GRAFTCODE_PROJECT_KEY}
     ports:

@@ -5,9 +5,7 @@ WORKDIR /usr/app
 
 COPY ./pyproject.toml /usr/app/
 COPY ./README.md /usr/app/
-COPY ./core/ /usr/app/src/core/
-COPY ./order_service/ /usr/app/src/order_service/
-COPY ./pricing_service/ /usr/app/src/pricing_service/
+COPY ./src/ /usr/app/src/
 
 
 EXPOSE 80
